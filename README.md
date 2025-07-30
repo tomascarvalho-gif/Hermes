@@ -1,9 +1,11 @@
 # 🕶️ Hermes
 
 **Desenvolvedores**  
-- 👤 Agente Smith (Tomás de Freitas Carvalho)  
-- 🧠 Neo (Bruno)  
 - 🔮 Merpheus (Thiago)
+- - 🧠 Neo (Bruno) 
+- 👤 Agente Smith (Tomás)  
+ 
+
 
 ---
 
