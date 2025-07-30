@@ -2,7 +2,7 @@
 
 **Desenvolvedores**  
 - 🔮 Merpheus (Thiago)
-- - 🧠 Neo (Bruno) 
+- 🧠 Neo (Bruno) 
 - 👤 Agente Smith (Tomás)  
  
 
