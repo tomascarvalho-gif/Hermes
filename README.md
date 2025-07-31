@@ -5,8 +5,7 @@
 - 🧠 Neo (Bruno) 
 - 👤 Agente Smith (Tomás)  
  
- #
- # Acrescentei alguma coisa
+
 ---
 
 ## 🛒 O que é o Hermes?
