@@ -14,87 +14,45 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/Colors';
 import { Restaurant } from '../../types/database';
 import { RestaurantCard } from '../../components/RestaurantCard';
+import { supabase } from '../../lib/supabase';
 
-const MOCK_RESTAURANTS: Restaurant[] = [
-  {
-    id: '1',
-    name: 'Burger House',
-    description: 'Os melhores hambúrgueres artesanais da cidade',
-    image_url: null,
-    latitude: -23.5505,
-    longitude: -46.6333,
-    address: 'Rua Augusta, 1200 - São Paulo',
-    phone: '(11) 99999-0001',
-    opening_hours: null,
-    is_open: true,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    name: 'Sushi Zen',
-    description: 'Culinária japonesa com ingredientes frescos',
-    image_url: null,
-    latitude: -23.5515,
-    longitude: -46.6343,
-    address: 'Rua Oscar Freire, 300 - São Paulo',
-    phone: '(11) 99999-0002',
-    opening_hours: null,
-    is_open: true,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: '3',
-    name: 'Pizza Napoli',
-    description: 'Pizzas no forno a lenha, estilo napolitano',
-    image_url: null,
-    latitude: -23.5525,
-    longitude: -46.6323,
-    address: 'Alameda Santos, 800 - São Paulo',
-    phone: '(11) 99999-0003',
-    opening_hours: null,
-    is_open: false,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: '4',
-    name: 'Açaí da Praça',
-    description: 'Açaí, sucos naturais e lanches saudáveis',
-    image_url: null,
-    latitude: -23.5535,
-    longitude: -46.6353,
-    address: 'Rua Haddock Lobo, 500 - São Paulo',
-    phone: '(11) 99999-0004',
-    opening_hours: null,
-    is_open: true,
-    created_at: new Date().toISOString(),
-  },
-];
-
-const FILTER_OPTIONS = ['Todos', 'Abertos', 'Lanches', 'Japonês', 'Pizza'];
+const FILTER_OPTIONS = ['Todos', 'Abertos'];
 
 export default function HomeScreen() {
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('Todos');
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      await Location.requestForegroundPermissionsAsync();
-      setLoading(false);
-    })();
+    Location.requestForegroundPermissionsAsync();
+    fetchRestaurants();
   }, []);
 
-  const filtered = MOCK_RESTAURANTS.filter((r) => {
+  async function fetchRestaurants() {
+    setLoading(true);
+    setError(null);
+    const { data, error } = await supabase
+      .from('restaurants')
+      .select('*')
+      .order('name');
+
+    if (error) {
+      setError('Erro ao carregar restaurantes');
+    } else {
+      setRestaurants(data ?? []);
+    }
+    setLoading(false);
+  }
+
+  const filtered = restaurants.filter((r) => {
     const matchesSearch =
       r.name.toLowerCase().includes(search.toLowerCase()) ||
       r.description.toLowerCase().includes(search.toLowerCase());
     const matchesFilter =
-      activeFilter === 'Todos' ||
-      (activeFilter === 'Abertos' && r.is_open) ||
-      (activeFilter === 'Lanches' && r.id === '1') ||
-      (activeFilter === 'Japonês' && r.id === '2') ||
-      (activeFilter === 'Pizza' && r.id === '3');
+      activeFilter === 'Todos' || (activeFilter === 'Abertos' && r.is_open);
     return matchesSearch && matchesFilter;
   });
 
@@ -107,9 +65,21 @@ export default function HomeScreen() {
     );
   }
 
+  if (error) {
+    return (
+      <View style={styles.centered}>
+        <Ionicons name="wifi-outline" size={48} color={Colors.gray[400]} />
+        <Text style={styles.errorTitle}>Ops, algo deu errado</Text>
+        <Text style={styles.errorSubtitle}>{error}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={fetchRestaurants}>
+          <Text style={styles.retryButtonText}>Tentar novamente</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View>
@@ -128,7 +98,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Barra de busca */}
         <View style={styles.searchBar}>
           <Ionicons name="search" size={18} color={Colors.gray[400]} />
           <TextInput
@@ -145,7 +114,6 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* Filtros */}
         <FlatList
           data={FILTER_OPTIONS}
           keyExtractor={(item) => item}
@@ -189,9 +157,7 @@ export default function HomeScreen() {
             <View style={styles.emptyState}>
               <Text style={styles.emptyEmoji}>🔍</Text>
               <Text style={styles.emptyTitle}>Nenhum resultado</Text>
-              <Text style={styles.emptySubtitle}>
-                Tente outro nome ou filtro
-              </Text>
+              <Text style={styles.emptySubtitle}>Tente outro nome ou filtro</Text>
             </View>
           }
         />
@@ -206,21 +172,26 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+  container: { flex: 1, backgroundColor: Colors.background },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Colors.background,
+    gap: 8,
+    paddingHorizontal: 32,
   },
-  loadingText: {
+  loadingText: { marginTop: 12, fontSize: 16, color: Colors.gray[600] },
+  errorTitle: { fontSize: 18, fontWeight: '600', color: Colors.secondary, marginTop: 8 },
+  errorSubtitle: { fontSize: 14, color: Colors.gray[500], textAlign: 'center' },
+  retryButton: {
     marginTop: 12,
-    fontSize: 16,
-    color: Colors.gray[600],
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 10,
   },
+  retryButtonText: { color: Colors.white, fontSize: 15, fontWeight: '600' },
   header: {
     backgroundColor: Colors.white,
     paddingBottom: 8,
@@ -238,16 +209,8 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 12,
   },
-  greeting: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: Colors.secondary,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: Colors.gray[500],
-    marginTop: 2,
-  },
+  greeting: { fontSize: 24, fontWeight: '700', color: Colors.secondary },
+  subtitle: { fontSize: 14, color: Colors.gray[500], marginTop: 2 },
   toggleButton: {
     width: 42,
     height: 42,
@@ -267,67 +230,23 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 8,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: Colors.secondary,
-  },
-  filtersContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    gap: 8,
-  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.secondary },
+  filtersContent: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
     backgroundColor: Colors.gray[100],
   },
-  filterChipActive: {
-    backgroundColor: Colors.primary,
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: Colors.gray[600],
-  },
-  filterChipTextActive: {
-    color: Colors.white,
-    fontWeight: '600',
-  },
-  list: {
-    padding: 16,
-    gap: 14,
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingTop: 60,
-    gap: 6,
-  },
-  emptyEmoji: {
-    fontSize: 48,
-    marginBottom: 4,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.secondary,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: Colors.gray[500],
-  },
-  mapPlaceholder: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-  },
-  mapEmoji: {
-    fontSize: 64,
-  },
-  mapText: {
-    fontSize: 15,
-    color: Colors.gray[500],
-  },
+  filterChipActive: { backgroundColor: Colors.primary },
+  filterChipText: { fontSize: 13, fontWeight: '500', color: Colors.gray[600] },
+  filterChipTextActive: { color: Colors.white, fontWeight: '600' },
+  list: { padding: 16, gap: 14 },
+  emptyState: { alignItems: 'center', paddingTop: 60, gap: 6 },
+  emptyEmoji: { fontSize: 48, marginBottom: 4 },
+  emptyTitle: { fontSize: 18, fontWeight: '600', color: Colors.secondary },
+  emptySubtitle: { fontSize: 14, color: Colors.gray[500] },
+  mapPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 8 },
+  mapEmoji: { fontSize: 64 },
+  mapText: { fontSize: 15, color: Colors.gray[500] },
 });

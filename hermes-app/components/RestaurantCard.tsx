@@ -5,10 +5,10 @@ import { Restaurant } from '../types/database';
 
 // Temas visuais por restaurante — na integração com Supabase virão da categoria
 const RESTAURANT_THEMES: Record<string, { bg: string; emoji: string }> = {
-  '1': { bg: '#FF6B35', emoji: '🍔' },
-  '2': { bg: '#2D6A9F', emoji: '🍣' },
-  '3': { bg: '#C0392B', emoji: '🍕' },
-  '4': { bg: '#8E44AD', emoji: '🍇' },
+  '11111111-1111-1111-1111-111111111111': { bg: '#FF6B35', emoji: '🍔' },
+  '22222222-2222-2222-2222-222222222222': { bg: '#2D6A9F', emoji: '🍣' },
+  '33333333-3333-3333-3333-333333333333': { bg: '#C0392B', emoji: '🍕' },
+  '44444444-4444-4444-4444-444444444444': { bg: '#8E44AD', emoji: '🍇' },
 };
 
 const DEFAULT_THEME = { bg: Colors.gray[400], emoji: '🍽️' };
