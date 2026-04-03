@@ -3,47 +3,59 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/Colors';
 import { Restaurant } from '../types/database';
 
+// Temas visuais por restaurante — na integração com Supabase virão da categoria
+const RESTAURANT_THEMES: Record<string, { bg: string; emoji: string }> = {
+  '1': { bg: '#FF6B35', emoji: '🍔' },
+  '2': { bg: '#2D6A9F', emoji: '🍣' },
+  '3': { bg: '#C0392B', emoji: '🍕' },
+  '4': { bg: '#8E44AD', emoji: '🍇' },
+};
+
+const DEFAULT_THEME = { bg: Colors.gray[400], emoji: '🍽️' };
+
 interface Props {
   restaurant: Restaurant;
   onPress: () => void;
 }
 
 export function RestaurantCard({ restaurant, onPress }: Props) {
+  const theme = RESTAURANT_THEMES[restaurant.id] ?? DEFAULT_THEME;
+
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
-      {/* Placeholder da imagem */}
-      <View style={styles.imagePlaceholder}>
-        <Ionicons name="restaurant" size={32} color={Colors.gray[400]} />
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.75}>
+      {/* Banner colorido com emoji */}
+      <View style={[styles.banner, { backgroundColor: theme.bg }]}>
+        <Text style={styles.bannerEmoji}>{theme.emoji}</Text>
+        {!restaurant.is_open && <View style={styles.closedOverlay} />}
+        {!restaurant.is_open && (
+          <View style={styles.closedBadge}>
+            <Text style={styles.closedBadgeText}>Fechado</Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.info}>
-        <View style={styles.row}>
+        <View style={styles.topRow}>
           <Text style={styles.name} numberOfLines={1}>
             {restaurant.name}
           </Text>
-          <View
-            style={[
-              styles.statusBadge,
-              { backgroundColor: restaurant.is_open ? Colors.success : Colors.gray[400] },
-            ]}
-          >
-            <Text style={styles.statusText}>
-              {restaurant.is_open ? 'Aberto' : 'Fechado'}
-            </Text>
-          </View>
+          {restaurant.is_open && (
+            <View style={styles.openDot}>
+              <View style={styles.openDotInner} />
+              <Text style={styles.openText}>Aberto</Text>
+            </View>
+          )}
         </View>
 
         <Text style={styles.description} numberOfLines={2}>
           {restaurant.description}
         </Text>
 
-        <View style={styles.row}>
-          <View style={styles.locationRow}>
-            <Ionicons name="location-outline" size={14} color={Colors.gray[500]} />
-            <Text style={styles.address} numberOfLines={1}>
-              {restaurant.address}
-            </Text>
-          </View>
+        <View style={styles.addressRow}>
+          <Ionicons name="location-outline" size={13} color={Colors.gray[400]} />
+          <Text style={styles.address} numberOfLines={1}>
+            {restaurant.address}
+          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -53,60 +65,86 @@ export function RestaurantCard({ restaurant, onPress }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.white,
-    borderRadius: 12,
+    borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 2 },
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowRadius: 12,
+    elevation: 4,
   },
-  imagePlaceholder: {
-    height: 140,
-    backgroundColor: Colors.gray[100],
+  banner: {
+    height: 130,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  bannerEmoji: {
+    fontSize: 56,
+  },
+  closedOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  closedBadge: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  closedBadgeText: {
+    color: Colors.white,
+    fontSize: 12,
+    fontWeight: '600',
+  },
   info: {
     padding: 14,
-    gap: 6,
+    gap: 5,
   },
-  row: {
+  topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   name: {
     fontSize: 17,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.secondary,
     flex: 1,
     marginRight: 8,
   },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+  openDot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
-  statusText: {
-    fontSize: 11,
+  openDotInner: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: Colors.success,
+  },
+  openText: {
+    fontSize: 12,
+    color: Colors.success,
     fontWeight: '600',
-    color: Colors.white,
   },
   description: {
     fontSize: 13,
     color: Colors.gray[600],
     lineHeight: 18,
   },
-  locationRow: {
+  addressRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    flex: 1,
+    marginTop: 2,
   },
   address: {
     fontSize: 12,
-    color: Colors.gray[500],
+    color: Colors.gray[400],
     flex: 1,
   },
 });

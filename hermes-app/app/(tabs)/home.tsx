@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  TextInput,
 } from 'react-native';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
@@ -14,7 +15,6 @@ import { Colors } from '../../constants/Colors';
 import { Restaurant } from '../../types/database';
 import { RestaurantCard } from '../../components/RestaurantCard';
 
-// Dados mock para o MVP — serão substituídos pelo Supabase
 const MOCK_RESTAURANTS: Restaurant[] = [
   {
     id: '1',
@@ -70,21 +70,33 @@ const MOCK_RESTAURANTS: Restaurant[] = [
   },
 ];
 
+const FILTER_OPTIONS = ['Todos', 'Abertos', 'Lanches', 'Japonês', 'Pizza'];
+
 export default function HomeScreen() {
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
-  const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState('Todos');
 
   useEffect(() => {
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === 'granted') {
-        const loc = await Location.getCurrentPositionAsync({});
-        setLocation(loc);
-      }
+      await Location.requestForegroundPermissionsAsync();
       setLoading(false);
     })();
   }, []);
+
+  const filtered = MOCK_RESTAURANTS.filter((r) => {
+    const matchesSearch =
+      r.name.toLowerCase().includes(search.toLowerCase()) ||
+      r.description.toLowerCase().includes(search.toLowerCase());
+    const matchesFilter =
+      activeFilter === 'Todos' ||
+      (activeFilter === 'Abertos' && r.is_open) ||
+      (activeFilter === 'Lanches' && r.id === '1') ||
+      (activeFilter === 'Japonês' && r.id === '2') ||
+      (activeFilter === 'Pizza' && r.id === '3');
+    return matchesSearch && matchesFilter;
+  });
 
   if (loading) {
     return (
@@ -97,27 +109,73 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header com toggle mapa/lista */}
+      {/* Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Olá! 👋</Text>
-          <Text style={styles.subtitle}>O que vai pedir hoje?</Text>
+        <View style={styles.headerTop}>
+          <View>
+            <Text style={styles.greeting}>Olá! 👋</Text>
+            <Text style={styles.subtitle}>O que vai pedir hoje?</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.toggleButton}
+            onPress={() => setViewMode(viewMode === 'list' ? 'map' : 'list')}
+          >
+            <Ionicons
+              name={viewMode === 'list' ? 'map' : 'list'}
+              size={20}
+              color={Colors.primary}
+            />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          style={styles.toggleButton}
-          onPress={() => setViewMode(viewMode === 'list' ? 'map' : 'list')}
-        >
-          <Ionicons
-            name={viewMode === 'list' ? 'map' : 'list'}
-            size={22}
-            color={Colors.primary}
+
+        {/* Barra de busca */}
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={18} color={Colors.gray[400]} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Buscar restaurante..."
+            placeholderTextColor={Colors.gray[400]}
+            value={search}
+            onChangeText={setSearch}
           />
-        </TouchableOpacity>
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch('')}>
+              <Ionicons name="close-circle" size={18} color={Colors.gray[400]} />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Filtros */}
+        <FlatList
+          data={FILTER_OPTIONS}
+          keyExtractor={(item) => item}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filtersContent}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={[
+                styles.filterChip,
+                activeFilter === item && styles.filterChipActive,
+              ]}
+              onPress={() => setActiveFilter(item)}
+            >
+              <Text
+                style={[
+                  styles.filterChipText,
+                  activeFilter === item && styles.filterChipTextActive,
+                ]}
+              >
+                {item}
+              </Text>
+            </TouchableOpacity>
+          )}
+        />
       </View>
 
       {viewMode === 'list' ? (
         <FlatList
-          data={MOCK_RESTAURANTS}
+          data={filtered}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <RestaurantCard
@@ -127,13 +185,20 @@ export default function HomeScreen() {
           )}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyEmoji}>🔍</Text>
+              <Text style={styles.emptyTitle}>Nenhum resultado</Text>
+              <Text style={styles.emptySubtitle}>
+                Tente outro nome ou filtro
+              </Text>
+            </View>
+          }
         />
       ) : (
         <View style={styles.mapPlaceholder}>
-          <Ionicons name="map" size={64} color={Colors.gray[400]} />
-          <Text style={styles.mapText}>
-            Mapa será implementado no próximo passo
-          </Text>
+          <Text style={styles.mapEmoji}>🗺️</Text>
+          <Text style={styles.mapText}>Mapa em breve</Text>
         </View>
       )}
     </View>
@@ -157,13 +222,21 @@ const styles = StyleSheet.create({
     color: Colors.gray[600],
   },
   header: {
+    backgroundColor: Colors.white,
+    paddingBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: Colors.white,
   },
   greeting: {
     fontSize: 24,
@@ -171,27 +244,87 @@ const styles = StyleSheet.create({
     color: Colors.secondary,
   },
   subtitle: {
-    fontSize: 15,
-    color: Colors.gray[600],
+    fontSize: 14,
+    color: Colors.gray[500],
     marginTop: 2,
   },
   toggleButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.gray[100],
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#FFF0EA',
     justifyContent: 'center',
     alignItems: 'center',
   },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.gray[100],
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: Colors.secondary,
+  },
+  filtersContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: Colors.gray[100],
+  },
+  filterChipActive: {
+    backgroundColor: Colors.primary,
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: Colors.gray[600],
+  },
+  filterChipTextActive: {
+    color: Colors.white,
+    fontWeight: '600',
+  },
   list: {
     padding: 16,
-    gap: 12,
+    gap: 14,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingTop: 60,
+    gap: 6,
+  },
+  emptyEmoji: {
+    fontSize: 48,
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: Colors.secondary,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: Colors.gray[500],
   },
   mapPlaceholder: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
+  },
+  mapEmoji: {
+    fontSize: 64,
   },
   mapText: {
     fontSize: 15,

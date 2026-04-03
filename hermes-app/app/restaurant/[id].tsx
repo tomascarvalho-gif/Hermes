@@ -11,6 +11,14 @@ import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/Colors';
 import { Restaurant, CategoryWithProducts, Product } from '../../types/database';
+
+const RESTAURANT_THEMES: Record<string, { bg: string; emoji: string }> = {
+  '1': { bg: '#FF6B35', emoji: '🍔' },
+  '2': { bg: '#2D6A9F', emoji: '🍣' },
+  '3': { bg: '#C0392B', emoji: '🍕' },
+  '4': { bg: '#8E44AD', emoji: '🍇' },
+};
+const DEFAULT_THEME = { bg: Colors.gray[400], emoji: '🍽️' };
 import { ProductItem } from '../../components/ProductItem';
 import { CartFloatingButton } from '../../components/CartFloatingButton';
 import { useCartStore } from '../../stores/cartStore';
@@ -219,6 +227,7 @@ export default function RestaurantScreen() {
   }
 
   const { restaurant, menu } = data;
+  const theme = RESTAURANT_THEMES[restaurant.id] ?? DEFAULT_THEME;
 
   const getQuantity = (productId: string) => {
     const item = cartItems.find((i) => i.product.id === productId);
@@ -274,8 +283,9 @@ export default function RestaurantScreen() {
     <View style={styles.container}>
       {/* Header do restaurante */}
       <View style={styles.header}>
-        <View style={styles.imagePlaceholder}>
-          <Ionicons name="restaurant" size={40} color={Colors.gray[400]} />
+        <View style={[styles.imagePlaceholder, { backgroundColor: theme.bg }]}>
+          <Text style={styles.bannerEmoji}>{theme.emoji}</Text>
+          {!restaurant.is_open && <View style={styles.closedOverlay} />}
         </View>
         <View style={styles.headerInfo}>
           <View style={styles.headerRow}>
@@ -383,12 +393,19 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   imagePlaceholder: {
-    height: 150,
-    backgroundColor: Colors.gray[100],
+    height: 160,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
+    overflow: 'hidden',
+  },
+  bannerEmoji: {
+    fontSize: 64,
+  },
+  closedOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.4)',
   },
   headerInfo: {
     gap: 6,

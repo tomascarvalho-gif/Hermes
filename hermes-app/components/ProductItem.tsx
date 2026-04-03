@@ -3,6 +3,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/Colors';
 import { Product } from '../types/database';
 
+// Paleta de cores para placeholders de produto
+const PLACEHOLDER_COLORS = [
+  '#FFE0CC', '#D0EBFF', '#D3F9D8', '#FFF3BF', '#FFD6E7', '#E8D5FF',
+];
+
+function getPlaceholderColor(id: string) {
+  const index = id.charCodeAt(id.length - 1) % PLACEHOLDER_COLORS.length;
+  return PLACEHOLDER_COLORS[index];
+}
+
 interface Props {
   product: Product;
   quantity: number;
@@ -16,6 +26,16 @@ export function ProductItem({ product, quantity, onAdd, onRemove }: Props) {
 
   return (
     <View style={[styles.container, !product.is_available && styles.unavailable]}>
+      {/* Thumbnail colorida */}
+      <View
+        style={[
+          styles.thumbnail,
+          { backgroundColor: getPlaceholderColor(product.id) },
+        ]}
+      >
+        <Ionicons name="fast-food" size={22} color="rgba(0,0,0,0.2)" />
+      </View>
+
       <View style={styles.info}>
         <Text style={styles.name}>{product.name}</Text>
         {product.description ? (
@@ -57,13 +77,22 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: Colors.gray[100],
+    alignItems: 'center',
+    gap: 12,
   },
   unavailable: {
     opacity: 0.5,
   },
+  thumbnail: {
+    width: 64,
+    height: 64,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
   info: {
     flex: 1,
-    marginRight: 12,
     gap: 3,
   },
   name: {
