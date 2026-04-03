@@ -15,6 +15,7 @@ import { Colors } from '../../constants/Colors';
 import { Restaurant } from '../../types/database';
 import { RestaurantCard } from '../../components/RestaurantCard';
 import { supabase } from '../../lib/supabase';
+import MapComponent from '../../components/Map';
 
 const FILTER_OPTIONS = ['Todos', 'Abertos'];
 
@@ -25,9 +26,19 @@ export default function HomeScreen() {
   const [activeFilter, setActiveFilter] = useState('Todos');
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
 
   useEffect(() => {
-    Location.requestForegroundPermissionsAsync();
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        const loc = await Location.getCurrentPositionAsync({});
+        setUserLocation({
+          latitude: loc.coords.latitude,
+          longitude: loc.coords.longitude,
+        });
+      }
+    })();
     fetchRestaurants();
   }, []);
 
@@ -162,9 +173,13 @@ export default function HomeScreen() {
           }
         />
       ) : (
-        <View style={styles.mapPlaceholder}>
-          <Text style={styles.mapEmoji}>🗺️</Text>
-          <Text style={styles.mapText}>Mapa em breve</Text>
+        <View style={styles.mapContainer}>
+          <MapComponent
+            restaurants={restaurants}
+            userLatitude={userLocation?.latitude}
+            userLongitude={userLocation?.longitude}
+            onRestaurantPress={(r: Restaurant) => router.push(`/restaurant/${r.id}`)}
+          />
         </View>
       )}
     </View>
@@ -246,7 +261,5 @@ const styles = StyleSheet.create({
   emptyEmoji: { fontSize: 48, marginBottom: 4 },
   emptyTitle: { fontSize: 18, fontWeight: '600', color: Colors.secondary },
   emptySubtitle: { fontSize: 14, color: Colors.gray[500] },
-  mapPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 8 },
-  mapEmoji: { fontSize: 64 },
-  mapText: { fontSize: 15, color: Colors.gray[500] },
+  mapContainer: { flex: 1 },
 });
