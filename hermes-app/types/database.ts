@@ -16,6 +16,9 @@ export interface Restaurant {
   phone: string | null;
   opening_hours: Record<string, { open: string; close: string }> | null;
   is_open: boolean;
+  cuisine_type: string;
+  delivery_time_min: number | null;
+  delivery_time_max: number | null;
   created_at: string;
 }
 

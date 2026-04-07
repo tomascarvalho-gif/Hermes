@@ -26,6 +26,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="trails"
+        options={{
+          title: 'Trilhas',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="trail-sign" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="orders"
         options={{
           title: 'Pedidos',
